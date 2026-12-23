@@ -278,7 +278,7 @@ METHODS: dict[str, Method] = {
         Method("calendar", "Calendar regression", "learns the effect of weekdays, the time of year and your events",
                calendar_regression),
         Method("boosting", "Gradient boosting", "learns from many past moments what sales did next", gradient_boosting),
-        Method("blend", "Average of the models", "averages the three models", None),
+        Method("blend", "Average of the models", "combines the other three, so their misses partly cancel out", None),
     )
 }  # fmt: skip
 BASELINES = [key for key, method in METHODS.items() if method.baseline]

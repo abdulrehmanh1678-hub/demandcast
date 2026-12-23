@@ -2,6 +2,7 @@
 
 import json
 import re
+from dataclasses import replace
 from html import unescape
 from html.parser import HTMLParser
 
@@ -64,6 +65,12 @@ def test_a_simple_method_is_owned_up_to():
     words = summarize(result)
     kind = "which is a simple method" if result.choice.is_baseline else "less than the best simple method"
     assert kind in words.method
+
+
+def test_the_average_of_the_models_is_a_sentence(homeware):
+    choice = replace(homeware.choice, key="blend")
+    words = summarize(replace(homeware, choice=choice))
+    assert words.method.startswith("The average of the models was used. It combines ")
 
 
 def test_weekly_wording(weekly):

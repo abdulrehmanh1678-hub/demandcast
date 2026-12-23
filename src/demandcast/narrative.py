@@ -174,17 +174,18 @@ def _method(result: Forecast) -> str:
     choice = result.choice
     picked, base = METHODS[choice.key], METHODS[choice.best_baseline]
     score = choice.scores[choice.key]
+    name = "The average of the models" if choice.key == "blend" else picked.label
     if not choice.is_baseline:
         gain = 1 - score / choice.scores[choice.best_baseline]
         return (
-            f"{picked.label} was used. It {picked.says}. In the backtests it missed by {percent(gain)} less than "
+            f"{name} was used. It {picked.says}. In the backtests it missed by {percent(gain)} less than "
             f"the best simple method ({base.label.lower()})."
         )
     if choice.best_model is None or np.isnan(score):
-        return f"{picked.label} was used. It {picked.says}."
+        return f"{name} was used. It {picked.says}."
     rival = METHODS[choice.best_model]
     return (
-        f"{picked.label} was used, which is a simple method: it {picked.says}. The best model ({rival.label.lower()}) "
+        f"{name} was used, which is a simple method: it {picked.says}. The best model ({rival.label.lower()}) "
         f"didn't beat it by the {percent(MARGIN)} that I ask for, so the simple one stays."
     )
 

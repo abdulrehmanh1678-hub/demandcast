@@ -133,7 +133,7 @@ pytest -n auto
 ruff check . && ruff format --check .
 ```
 
-160 tests run on Python 3.11 to 3.13, on Linux and Windows, and once more with the oldest supported versions of the libraries. A separate job opens the report and the dashboard in Chrome.
+161 tests run on Python 3.11 to 3.13, on Linux and Windows, and once more with the oldest supported versions of the libraries. A separate job opens the report and the dashboard in Chrome.
 
 | File | What is in it |
 |---|---|
