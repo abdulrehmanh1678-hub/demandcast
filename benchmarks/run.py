@@ -144,9 +144,8 @@ def write_tables(runs: list[dict]) -> None:
     for path in (ROOT / "README.md", ROOT / "docs" / "benchmark.md"):
         text = path.read_text(encoding="utf-8")
         for name, table in made.items():
-            text = re.sub(
-                rf"(<!-- table:{name} -->\n).*?(\n<!-- end -->)", lambda m, t=table: m[1] + t + m[2], text, flags=re.S
-            )
+            pattern = rf"(<!-- table:{name} -->\n).*?(<!-- end -->)"
+            text = re.sub(pattern, lambda found, table=table: f"{found[1]}{table}\n{found[2]}", text, flags=re.S)
         path.write_text(text, encoding="utf-8", newline="\n")
 
 

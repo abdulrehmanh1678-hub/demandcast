@@ -190,6 +190,14 @@ def _method(result: Forecast) -> str:
     )
 
 
+def methods_caption(result: Forecast) -> str:
+    """What the chart of methods shows, and why the best bar isn't always the method in use."""
+    text = f"Average miss for a single {result.sales.frequency.unit}, as a share of sales. Lower is better."
+    if result.check and result.used_last_year:
+        text += " These are the recent replays. The choice also counts the same weeks a year ago."
+    return text
+
+
 def cleaning(rows_read: int, rows_used: int, issues: list) -> list[str]:
     """What was done to the file, a line each."""
     out = [f"Used {rows_used:,} of {rows_read:,} lines."]

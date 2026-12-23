@@ -29,6 +29,8 @@ def nice_ticks(top: float, count: int = 4) -> list[float]:
 
 
 def tick_text(value: float, top: float) -> str:
+    if value == 0:
+        return "0"
     if top >= 1_000_000:
         return f"{value / 1_000_000:g}M"
     if top >= 10_000:

@@ -6,6 +6,8 @@ Give it a CSV of a shop's past orders. It forecasts the coming weeks, gives a li
 
 ![The report for an invented homeware shop, with last season's sales, the forecast and its range](docs/report.png)
 
+[The whole report](docs/report-full.png), from the same invented shop.
+
 Most of the work in a forecast is knowing whether to believe it. So demandcast tests seven methods on the shop's own past, three of them simple enough for a spreadsheet. It only uses a machine-learning model when that model clearly beats the simple ones, and it refuses to forecast when there is too little history to test.
 
 ## What it does
@@ -92,6 +94,16 @@ result.check.total_error  # how far off the total was, when replayed on past dat
 I measured it on 140 simulated histories: seven kinds of shop, 20 runs each. The last 28 days were hidden, forecast, and only then compared. This is the average error for the 28-day total, lowest in bold:
 
 <!-- table:total -->
+| Shop | demandcast | Repeat last week | Recent average | Last year, scaled |
+|---|--:|--:|--:|--:|
+| Homeware shop | **7.7%** | 9.7% | 9.0% | 10.0% |
+| Bakery | 4.0% | 4.6% | **3.6%** | 4.9% |
+| Clothing shop | **5.8%** | 24.6% | 19.8% | 17.8% |
+| Online gift shop | **12.6%** | 19.4% | 14.4% | 14.9% |
+| Market stall | 11.1% | 20.7% | **9.1%** | 16.3% |
+| New café | **4.5%** | 7.2% | 7.7% | n/a |
+| Hardware shop | 9.3% | 9.5% | **6.8%** | 8.0% |
+| All | **7.9%** | 13.7% | 10.1% | n/a |
 <!-- end -->
 
 - **It usually wins, and not always.** Over all runs its total was off by 7.9%, against 13.7% for repeating last week and 10.1% for an average of recent weeks. For the bakery, the market stall and the hardware shop, that plain average did better.
@@ -133,7 +145,7 @@ pytest -n auto
 ruff check . && ruff format --check .
 ```
 
-161 tests run on Python 3.11 to 3.13, on Linux and Windows, and once more with the oldest supported versions of the libraries. A separate job opens the report and the dashboard in Chrome.
+164 tests run on Python 3.11 to 3.13, on Linux and Windows, and once more with the oldest supported versions of the libraries. A separate job opens the report and the dashboard in Chrome.
 
 | File | What is in it |
 |---|---|

@@ -249,9 +249,11 @@ def gradient_boosting(task: Task) -> np.ndarray | None:
         early_stopping=False, random_state=0,
     )  # fmt: skip
     ratio = np.maximum(task.values[target[keep]], 0.0) / level[keep]
-    model.fit(rows[keep], np.minimum(ratio, 20.0))
+    # Last year is unknown on every row of a young shop, and some versions of scikit-learn can't take an empty column.
+    known = np.isfinite(rows[keep]).any(axis=0)
+    model.fit(rows[keep][:, known], np.minimum(ratio, 20.0))
     ahead, _, now = _boosting_rows(task, np.array([count]), steps)
-    return model.predict(ahead) * now
+    return model.predict(ahead[:, known]) * now
 
 
 @dataclass(frozen=True)

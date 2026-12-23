@@ -37,6 +37,12 @@ class Forecast:
         return len(self.table)
 
     @property
+    def used_last_year(self) -> bool:
+        """Whether backtests from a year ago had a say in the choice."""
+        spacing = self.sales.frequency
+        return bool(self.tests.origins[0] <= len(self.sales.values) - spacing.year + spacing.step)
+
+    @property
     def method(self) -> str:
         return METHODS[self.choice.key].label
 

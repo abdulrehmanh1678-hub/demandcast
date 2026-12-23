@@ -13,7 +13,7 @@ from conftest import to_sales, weekly_pattern
 from demandcast import forecast_sales
 from demandcast.charts import nice_ticks, tick_text, week_table
 from demandcast.engine import ProductForecasts
-from demandcast.narrative import amount, cleaning, join, percent, summarize
+from demandcast.narrative import amount, cleaning, join, methods_caption, percent, summarize
 from demandcast.orders import Issue
 from demandcast.report import render_report
 
@@ -67,6 +67,11 @@ def test_a_simple_method_is_owned_up_to():
     assert kind in words.method
 
 
+def test_the_methods_caption(homeware, cafe):
+    assert "a year ago" in methods_caption(homeware)
+    assert "a year ago" not in methods_caption(cafe)
+
+
 def test_the_average_of_the_models_is_a_sentence(homeware):
     choice = replace(homeware.choice, key="blend")
     words = summarize(replace(homeware, choice=choice))
@@ -94,8 +99,8 @@ def test_ticks_are_round(top, ticks):
 
 
 def test_tick_labels():
-    assert [tick_text(*pair) for pair in ((2000, 4000), (20_000, 40_000), (1.5e6, 2e6), (0.5, 1))] == [
-        "2,000", "20K", "1.5M", "0.5"
+    assert [tick_text(*pair) for pair in ((2000, 4000), (20_000, 40_000), (1.5e6, 2e6), (0.5, 1), (0, 9e9))] == [
+        "2,000", "20K", "1.5M", "0.5", "0"
     ]  # fmt: skip
 
 

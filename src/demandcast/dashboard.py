@@ -9,7 +9,7 @@ from demandcast.cli import forecast_csv
 from demandcast.engine import Forecast, backtest_table, forecast_products, forecast_sales
 from demandcast.errors import DemandcastError, NotEnoughHistory
 from demandcast.events import Events, read_events
-from demandcast.narrative import amount, cleaning, day_text, percent, summarize
+from demandcast.narrative import amount, cleaning, day_text, methods_caption, percent, summarize
 from demandcast.orders import KNOWN_HEADERS, Orders, read_orders, read_table
 from demandcast.report import render_report
 from demandcast.samples import SHOPS, sample_files
@@ -52,7 +52,7 @@ def pick_source() -> tuple[bytes, bytes | None] | None:
         return upload.getvalue(), events.getvalue() if events else None
     names = {shop.label: key for key, shop in SHOPS.items()}
     label = st.sidebar.selectbox("Or try an invented shop", list(names), index=0)
-    st.info(f"This is an invented {label.lower()}: it {SHOPS[names[label]].says}. Add your own orders on the left.")
+    st.info(f"An invented {label.lower()}: {SHOPS[names[label]].says}. Add your own orders on the left.")
     orders, own_events = sample(names[label])
     return orders, events.getvalue() if events else own_events
 
@@ -121,6 +121,9 @@ def show(result: Forecast, orders: Orders, currency: str) -> None:
     right.metric("Usually off by", percent(result.check.total_error) if result.check else "Not tested",
                  help="How far the total was from what happened, when replayed at past dates.")  # fmt: skip
     st.altair_chart(forecast_figure(result, currency), width="stretch")
+    st.caption(
+        f"The shaded band is the likely range for each {unit}, meant to hold {percent(result.level)} of the time."
+    )
 
     def bullets(items: list[str]) -> None:
         st.markdown("\n".join(f"- {item}" for item in items).replace("$", r"\$"))
@@ -131,7 +134,7 @@ def show(result: Forecast, orders: Orders, currency: str) -> None:
         bullets(words.trust + words.cautions)
     with tried:
         st.write(words.method)
-        st.caption(f"Average miss for a single {unit} as a share of sales. Lower is better.")
+        st.caption(methods_caption(result))
         st.altair_chart(methods_figure(result), width="stretch")
     with table:
         weeks = week_table(result)

@@ -5,7 +5,7 @@ from html import escape
 
 from .charts import forecast_chart, methods_chart, replay_chart, week_table
 from .engine import Forecast, ProductForecasts
-from .narrative import amount, cleaning, day_text, percent, period_text, summarize
+from .narrative import amount, cleaning, day_text, methods_caption, percent, period_text, summarize
 from .orders import Orders
 
 STYLE = """
@@ -58,6 +58,7 @@ footer{color:var(--soft);font-size:.88rem;margin-top:26px}
 """
 
 SCRIPT = """
+const first=document.querySelector('.plot');first.scrollLeft=first.scrollWidth;
 const tip=document.createElement('div');tip.className='tip';tip.hidden=true;document.body.append(tip);
 for(const svg of document.querySelectorAll('svg[data-hover]')){
  const points=JSON.parse(svg.dataset.hover),width=svg.viewBox.baseVal.width,height=svg.viewBox.baseVal.height;
@@ -172,7 +173,7 @@ def render_report(
     parts += [
         "<section><h2>The methods that were tried</h2>",
         f"<p>{escape(words.method)}</p>",
-        f'<p class="soft">Average miss for a single {unit}, as a share of sales. Lower is better.</p>',
+        f'<p class="soft">{escape(methods_caption(result))}</p>',
         f'<div class="plot">{methods_chart(result)}</div></section>',
     ]
     if orders:
@@ -201,6 +202,6 @@ def _products_section(products: ProductForecasts, currency: str) -> str:
     if rows:
         measure = next(iter(products.done.values())).sales.measure
         out += f'<p class="soft">{measure.capitalize()}, each product forecast on its own</p>'
-        out += _table(["Product", "Ahead", "Same time before", "Forecast", "Likely range", "Usually off by"], rows)
+        out += _table(["Product", "Ahead", "Period before", "Forecast", "Likely range", "Usually off by"], rows)
     out += _list([f"{name}: {why}" for name, why in products.skipped.items()])
     return out + "</section>"

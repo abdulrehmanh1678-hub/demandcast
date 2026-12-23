@@ -96,7 +96,7 @@ def check_dashboard(browser: Browser, orders: Path, pictures: Path | None) -> No
             page.screenshot(path=pictures / "dashboard.png")
 
         page.locator("input[type=file]").first.set_input_files(orders)
-        page.get_by_text("This is an invented").wait_for(state="detached", timeout=120_000)
+        page.get_by_text("An invented homeware shop").wait_for(state="detached", timeout=120_000)
         page.get_by_text("Usually off by").first.wait_for(timeout=120_000)
         with page.expect_download() as download:
             page.get_by_role("button", name="Download the report").click()
