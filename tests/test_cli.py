@@ -108,6 +108,7 @@ def test_version(capsys):
 
 
 def test_dashboard_starts_streamlit(monkeypatch):
+    pytest.importorskip("streamlit")
     calls = []
     monkeypatch.setattr("subprocess.call", lambda command: calls.append(command) or 0)
     assert main(["dashboard"]) == 0
