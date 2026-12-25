@@ -5,11 +5,13 @@ from datetime import date
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from .errors import InputError
 from .orders import Issue, Orders
 
 MEASURES = ("revenue", "units", "orders")
+BY_CHANCE = 0.002  # days without sales are taken for closed days when they are less likely than this
 
 
 @dataclass(frozen=True)
@@ -126,9 +128,9 @@ def top_products(orders: Orders, measure: str, count: int) -> list[str]:
 def closed_periods(values: np.ndarray, weekday: np.ndarray) -> np.ndarray:
     """Which past days the shop looks to have been closed, judged from the sales alone.
 
-    A zero counts as closed when the same weekday is mostly zero in the weeks around it while
-    other days have sales, or when it is part of three or more zeros in a row. For something
-    that sells only now and then a zero is ordinary demand, so nothing is marked.
+    A small shop has days without a sale while it is open, so a zero counts as closed only where chance hardly
+    explains it: when the same weekday is mostly zero in the weeks around it while the other days sell, or when
+    it is part of a run of zeros that is too long for how often the shop sells around then.
     """
     count = len(values)
     sold = values > 0
@@ -137,8 +139,13 @@ def closed_periods(values: np.ndarray, weekday: np.ndarray) -> np.ndarray:
         return closed
     reach = 28
     running = np.concatenate([[0], np.cumsum(sold)])
+
+    def sales(low: np.ndarray, high: np.ndarray) -> np.ndarray:
+        """Days with a sale from ``low`` up to ``high``."""
+        return running[high] - running[low]
+
     low, high = np.maximum(np.arange(count) - reach, 0), np.minimum(np.arange(count) + reach + 1, count)
-    around = (running[high] - running[low]) / (high - low)
+    around = sales(low, high) / (high - low)
     for day in range(7):
         where = np.flatnonzero(weekday == day)
         if len(where) == 0:
@@ -146,15 +153,21 @@ def closed_periods(values: np.ndarray, weekday: np.ndarray) -> np.ndarray:
         zero = np.concatenate([[0], np.cumsum(~sold[where])])
         spots = np.arange(len(where))
         left, right = np.maximum(spots - 4, 0), np.minimum(spots + 5, len(where))
-        share = (zero[right] - zero[left]) / (right - left)
-        closed[where] = ~sold[where] & (share > 0.55) & (around[where] >= 0.4)
+        zeros, weeks = zero[right] - zero[left], right - left
+        others = np.clip((7 * around[where] - (1 - zeros / weeks)) / 6, 0, 1)
+        chance = stats.binom.sf(zeros - 1, weeks, 1 - others)
+        closed[where] = ~sold[where] & (zeros / weeks > 0.55) & (around[where] >= 0.4) & (chance < BY_CHANCE)
     start = 0
     while start < count:
         end = start
         while end < count and not sold[end]:
             end += 1
-        if end - start >= 3 and around[start:end].max(initial=0) >= 0.5:
-            closed[start:end] = True
+        if end - start >= 3:
+            before, after = max(start - reach, 0), min(end + reach, count)
+            open_days = (start - before) + (after - end)
+            rate = (running[after] - running[before]) / open_days if open_days else 0.0
+            if rate >= 0.5 and (1 - rate) ** (end - start) < BY_CHANCE:
+                closed[start:end] = True
         start = max(end, start + 1)
     return closed
 

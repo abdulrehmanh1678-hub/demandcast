@@ -125,6 +125,25 @@ def test_zeros_are_ordinary_for_a_slow_seller():
     assert not closed_periods(values, weekdays(200)).any()
 
 
+@pytest.mark.parametrize("sells", [0.4, 0.5, 0.6, 0.8])
+def test_quiet_days_of_a_small_shop_are_not_closed_days(sells):
+    """The shop is open every day and sells something on a share of them. An earlier rule took up to a third of
+    all its days for closed ones, and so forecast far too much."""
+    days = [np.random.default_rng(seed).random(200) < sells for seed in range(40)]
+    marked = [closed_periods(day.astype(float), weekdays(200)).sum() for day in days]
+    assert np.mean(marked) < 4
+
+
+def test_real_closures_of_a_small_shop_are_still_found():
+    """It sells on 8 open days in 10, never opens on Sundays, and has a week off."""
+    values = (np.random.default_rng(3).random(200) < 0.8).astype(float)
+    values[weekdays(200) == 6] = 0
+    values[80:87] = 0
+    closed = closed_periods(values, weekdays(200))
+    assert closed[weekdays(200) == 6].mean() > 0.9
+    assert closed[80:87].all()
+
+
 def test_events_file():
     events = read_events(
         csv("""
