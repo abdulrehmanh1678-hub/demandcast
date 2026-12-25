@@ -2,7 +2,7 @@
 
 How far off demandcast is on sales it has never seen, next to three things that a shop owner could do in a spreadsheet.
 
-**The shops are invented.** Their orders come from [`samples.py`](../src/demandcast/samples.py), which simulates customers one by one. That makes the test repeatable, and it lets a shop have exactly one difficulty at a time. It also flatters the tool: real sales are messier than a simulation, and the calendar regression has much the same shape as the simulator (effects that multiply). Read these tables as proof that the method works as intended, and not as what it will do for your shop. Your own report says that, from your own sales.
+**The shops are invented.** Their orders come from [`samples.py`](../src/demandcast/samples.py), which simulates customers one by one. That makes the test repeatable, and it lets a shop have exactly one difficulty at a time. It also flatters the tool: real sales are messier than a simulation, and the calendar regression has much the same shape as the simulator (effects that multiply). Read these tables as proof that the method works as intended, and not as what it will do for your shop. Your own report says that, from your own sales. There is also a test on [real orders](real-orders.md), with a more sober result.
 
 ## How it is measured
 

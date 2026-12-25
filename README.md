@@ -110,7 +110,24 @@ I measured it on 140 simulated histories: seven kinds of shop, 20 runs each. The
 - **It helps most when the calendar moves.** The clothing shop sells most before Eid. There the total was off by 5.8%, against 17.8% for the best simple method.
 - **It is honest about itself.** Its daily ranges aim to hold 80% of the time, and they held 80%. It said it would be off by 22.4% on a single day, and it was off by 22.3%.
 
-**These shops are invented.** The simulator and the calendar regression share a view of how sales work, so expect real shops to be harder. I haven't measured it on a real shop's orders. [The full benchmark](docs/benchmark.md) has the daily errors, every method on its own, and the code to run it again.
+**These shops are invented.** The simulator and the calendar regression share a view of how sales work, so real shops are harder. [The full benchmark](docs/benchmark.md) has the daily errors, every method on its own, and the code to run it again.
+
+### On real orders
+
+So I also ran it on 97,000 real orders that the Brazilian marketplace [Olist](https://github.com/olist/work-at-olist-data) has published: the whole marketplace, its 10 largest categories and 12 of its sellers, at 13 dates each. The error for the 28-day total:
+
+<!-- table:real-total -->
+| | Periods | demandcast | Repeat last week | Recent average | Last year, scaled |
+|---|--:|--:|--:|--:|--:|
+| The whole marketplace | 13 | 17.6% | 17.7% | **16.7%** | 26.1% |
+| A product category | 130 | 23.6% | 23.7% | **23.4%** | 31.3% |
+| One seller's shop | 154 | 45.0% | 44.8% | **42.1%** | 79.1% |
+<!-- end -->
+
+- **Here it is no better than an average of recent weeks.** The orders cover 20 months of fast growth, one Black Friday and a truckers' strike, so there is little for a cleverer method to learn from.
+- **It still knows how unsure it is.** Its ranges aim to hold 80% of the time. They held 80% of the time for categories and 79% for sellers.
+
+[The full results](docs/real-orders.md) show where it went wrong.
 
 ## How it works
 
