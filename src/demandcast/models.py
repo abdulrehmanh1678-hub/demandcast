@@ -1,4 +1,4 @@
-"""The forecasting methods: three simple baselines, three models and their average.
+"""The forecasting methods: three simple baselines, a careful default, three models and their average.
 
 Every method gets a :class:`Task` and returns one number for each future period. A task holds
 the past up to the moment of forecasting and nothing after it, so no method can peek.
@@ -15,6 +15,8 @@ from threadpoolctl import threadpool_limits
 
 from .events import Events
 from .series import Frequency, closed_periods, closed_weekdays
+
+PEAK = 3.0  # a value below this many times the usual level is never taken for a one-off peak
 
 
 @dataclass
@@ -74,6 +76,20 @@ class Task:
         return out
 
     @cached_property
+    def capped(self) -> np.ndarray:
+        """The past without its one-off peaks, for methods that carry the recent level forward.
+
+        A Black Friday, or one customer who bought ten sofas, says little about the weeks after it. A value counts
+        as a peak when it stands out from the weeks around it by much more than this shop's busy days usually do.
+        """
+        sales, reach = pd.Series(self.filled), 2 * self.frequency.season if self.daily else 6
+        around = sales.rolling(2 * reach + 1, center=True, min_periods=reach)
+        usual = np.maximum(around.median(), around.mean() / 2).to_numpy()
+        ratio = np.divide(self.filled, usual, out=np.ones(len(sales)), where=usual > 0)
+        limit = max(PEAK, 1.5 * float(np.quantile(ratio, 0.95)))
+        return np.where(ratio > limit, limit * usual, self.filled)
+
+    @cached_property
     def event_columns(self) -> tuple[np.ndarray, np.ndarray]:
         """Events in the past and the future, leaving out any that never happened on a usable day."""
         past = self.events.matrix(self.index, self.frequency.days)
@@ -92,9 +108,13 @@ def repeat_last(task: Task) -> np.ndarray:
 
 def recent_average(task: Task) -> np.ndarray:
     """For each weekday, its average over the last six weeks (by the week, the last eight weeks)."""
+    return _average_round(task, task.filled)
+
+
+def _average_round(task: Task, history: np.ndarray) -> np.ndarray:
     season = task.frequency.season
     rounds = 6 if task.daily else task.frequency.level
-    return np.resize(task.filled[-season * rounds :].reshape(-1, season).mean(axis=0), task.horizon)
+    return np.resize(history[-season * rounds :].reshape(-1, season).mean(axis=0), task.horizon)
 
 
 def last_year_scaled(task: Task) -> np.ndarray | None:
@@ -113,10 +133,23 @@ def last_year_scaled(task: Task) -> np.ndarray | None:
 
 def exponential_smoothing(task: Task) -> np.ndarray | None:
     """Holt-Winters: a level, a fading trend and a weekly pattern, each following recent sales."""
+    return _smooth(task, task.filled)
+
+
+def steady_level(task: Task) -> np.ndarray | None:
+    """The average of two ways to carry the recent level forward, neither of which gets to see one-off peaks.
+
+    It has no idea of seasons or events. On real orders it was off by less than any other method, because it has
+    little to get wrong, so it is what the tool uses unless something else has done clearly better.
+    """
+    return (_average_round(task, task.capped) + _smooth(task, task.capped)) / 2
+
+
+def _smooth(task: Task, sales: np.ndarray) -> np.ndarray:
     from statsmodels.tsa.holtwinters import ExponentialSmoothing
 
     keep = ~np.isin(task.index.day_of_week.to_numpy(), list(task.closed_weekdays))
-    history = task.filled[keep][-(365 if task.daily else 156) :]  # older sales barely move it, and cost time
+    history = sales[keep][-(365 if task.daily else 156) :]  # older sales barely move it, and cost time
     season = 7 - len(task.closed_weekdays) if task.daily else 0
     if history.max() <= 0:
         return np.zeros(task.horizon)
@@ -275,27 +308,32 @@ METHODS: dict[str, Method] = {
                recent_average, baseline=True),
         Method("last_year", "Last year, scaled", "takes the same days last year, scaled to how sales run now",
                last_year_scaled, baseline=True),
+        Method("steady", "Steady level",
+               "averages the last weeks with exponential smoothing, and holds back one-off peaks", steady_level),
         Method("smoothing", "Exponential smoothing", "follows the recent level, trend and weekly pattern",
                exponential_smoothing),
         Method("calendar", "Calendar regression", "learns the effect of weekdays, the time of year and your events",
                calendar_regression),
         Method("boosting", "Gradient boosting", "learns from many past moments what sales did next", gradient_boosting),
-        Method("blend", "Average of the models", "combines the other three, so their misses partly cancel out", None),
+        Method("blend", "Average of the models",
+               "combines smoothing, calendar and trees, so their misses partly cancel out", None),
     )
 }  # fmt: skip
 BASELINES = [key for key, method in METHODS.items() if method.baseline]
 MODELS = [key for key, method in METHODS.items() if not method.baseline]
+DEFAULT = "steady"
+BLENDED = ["smoothing", "calendar", "boosting"]
 
 
 def forecast_all(task: Task, keys: list[str] | None = None) -> dict[str, np.ndarray]:
     """Run the methods. One that can't work with this much history is left out of the result."""
     keys = list(METHODS) if keys is None else keys
-    parts = [key for key in MODELS if METHODS[key].run]
-    wanted = [key for key in METHODS if key in keys or ("blend" in keys and key in parts)]
+    wanted = [key for key in METHODS if key in keys or ("blend" in keys and key in BLENDED)]
     out: dict[str, np.ndarray] = {}
     for key in wanted:
         method = METHODS[key]
-        raw = np.mean([out[part] for part in parts], axis=0) if method.run is None and set(parts) <= set(out) else None
+        whole = method.run is None and set(BLENDED) <= set(out)
+        raw = np.mean([out[part] for part in BLENDED], axis=0) if whole else None
         if method.run is not None:
             with threadpool_limits(1):  # the fits are small, and extra threads slow them down
                 raw = method.run(task)

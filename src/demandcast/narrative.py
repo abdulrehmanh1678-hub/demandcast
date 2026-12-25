@@ -9,7 +9,7 @@ import pandas as pd
 
 from .backtest import MARGIN
 from .engine import Forecast
-from .models import METHODS
+from .models import DEFAULT, METHODS
 
 DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 THINGS = {"revenue": "in sales", "units": "units sold", "orders": "orders"}
@@ -175,6 +175,15 @@ def _method(result: Forecast) -> str:
     picked, base = METHODS[choice.key], METHODS[choice.best_baseline]
     score = choice.scores[choice.key]
     name = "The average of the models" if choice.key == "blend" else picked.label
+    if choice.key == DEFAULT:
+        rivals = {key: value for key, value in choice.scores.items() if key != DEFAULT and np.isfinite(value)}
+        if not rivals or np.isnan(score):
+            return f"{name} was used. It {picked.says}."
+        rival = METHODS[min(rivals, key=lambda key: rivals[key])].label.lower()
+        return (
+            f"{name} was used. It {picked.says}. It is the one I use unless another did at least {percent(MARGIN)} "
+            f"better in the backtests, and the best of the others ({rival}) didn't."
+        )
     if not choice.is_baseline:
         gain = 1 - score / choice.scores[choice.best_baseline]
         return (
@@ -186,7 +195,7 @@ def _method(result: Forecast) -> str:
     rival = METHODS[choice.best_model]
     return (
         f"{name} was used, which is a simple method: it {picked.says}. The best model ({rival.label.lower()}) "
-        f"didn't beat it by the {percent(MARGIN)} that I ask for, so the simple one stays."
+        f"didn't do better, so the simple one stays."
     )
 
 

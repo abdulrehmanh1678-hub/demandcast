@@ -8,7 +8,7 @@ Give it a CSV of a shop's past orders. It forecasts the coming weeks, gives a li
 
 [The whole report](docs/report-full.png), from the same invented shop.
 
-Most of the work in a forecast is knowing whether to believe it. So demandcast tests seven methods on the shop's own past, three of them simple enough for a spreadsheet. It only uses a machine-learning model when that model clearly beats the simple ones, and it refuses to forecast when there is too little history to test.
+Most of the work in a forecast is knowing whether to believe it. So demandcast tests eight methods on the shop's own past, three of them simple enough for a spreadsheet. It starts from a careful one and only turns to another, machine learning included, when that one did clearly better, and it refuses to forecast when there is too little history to test.
 
 ## What it does
 
@@ -42,9 +42,9 @@ The likely range is $40,800 to $63,600, meant to hold 8 times in 10.
 
 How far to trust it
   - I replayed this forecast at 8 past dates (30 Aug to 18 Oct 2026), each time using only what was
-    known by then. The total was off by 6.3% on average, and a single day by 23%.
+    known by then. The total was off by 4.4% on average, and a single day by 22%.
   - Copying last week forward would have been off by 31% a day.
-  - The range for a single day held 85% of the time, against the 80% it aims for.
+  - The range for a single day held 88% of the time, against the 80% it aims for.
   - I expect the period ahead to be quite different from the one just past, which makes it harder to
     forecast than those dates were. Go by the range more than by the average miss.
 
@@ -96,19 +96,19 @@ I measured it on 140 simulated histories: seven kinds of shop, 20 runs each. The
 <!-- table:total -->
 | Shop | demandcast | Repeat last week | Recent average | Last year, scaled |
 |---|--:|--:|--:|--:|
-| Homeware shop | **7.7%** | 9.7% | 9.0% | 10.0% |
-| Bakery | 4.0% | 4.6% | **3.6%** | 4.9% |
-| Clothing shop | **5.8%** | 24.6% | 19.8% | 17.8% |
-| Online gift shop | **12.6%** | 19.4% | 14.4% | 14.9% |
-| Market stall | 11.1% | 20.7% | **9.1%** | 16.3% |
-| New café | **4.5%** | 7.2% | 7.7% | n/a |
-| Hardware shop | 9.3% | 9.5% | **6.8%** | 8.0% |
-| All | **7.9%** | 13.7% | 10.1% | n/a |
+| Homeware shop | **7.3%** | 9.7% | 9.0% | 10.0% |
+| Bakery | 3.9% | 4.6% | **3.6%** | 4.9% |
+| Clothing shop | **5.7%** | 24.6% | 19.8% | 17.8% |
+| Online gift shop | **11.6%** | 19.4% | 14.4% | 14.9% |
+| Market stall | 10.1% | 20.7% | **9.1%** | 16.3% |
+| New café | **5.8%** | 7.2% | 7.7% | n/a |
+| Hardware shop | 7.6% | 9.5% | **6.8%** | 8.0% |
+| All | **7.4%** | 13.7% | 10.1% | n/a |
 <!-- end -->
 
-- **It usually wins, and not always.** Over all runs its total was off by 7.9%, against 13.7% for repeating last week and 10.1% for an average of recent weeks. For the bakery, the market stall and the hardware shop, that plain average did better.
-- **It helps most when the calendar moves.** The clothing shop sells most before Eid. There the total was off by 5.8%, against 17.8% for the best simple method.
-- **It is honest about itself.** Its daily ranges aim to hold 80% of the time, and they held 80%. It said it would be off by 22.4% on a single day, and it was off by 22.3%.
+- **It usually wins, and not always.** Over all runs its total was off by 7.4%, against 13.7% for repeating last week and 10.1% for an average of recent weeks. For the bakery, the market stall and the hardware shop, that plain average did better.
+- **It helps most when the calendar moves.** The clothing shop sells most before Eid. There the total was off by 5.7%, against 17.8% for the best simple method.
+- **It is honest about itself.** Its daily ranges aim to hold 80% of the time, and they held 80%. It said it would be off by 22.4% on a single day, and it was off by 22.0%.
 
 **These shops are invented.** The simulator and the calendar regression share a view of how sales work, so real shops are harder. [The full benchmark](docs/benchmark.md) has the daily errors, every method on its own, and the code to run it again.
 
@@ -119,21 +119,22 @@ So I also ran it on 97,000 real orders that the Brazilian marketplace [Olist](ht
 <!-- table:real-total -->
 | | Periods | demandcast | Repeat last week | Recent average | Last year, scaled |
 |---|--:|--:|--:|--:|--:|
-| The whole marketplace | 13 | 17.6% | 17.7% | **16.7%** | 26.1% |
-| A product category | 130 | 23.6% | 23.7% | **23.4%** | 31.3% |
-| One seller's shop | 154 | 45.0% | 44.8% | **42.1%** | 79.1% |
+| The whole marketplace | 13 | **14.4%** | 17.7% | 16.7% | 26.1% |
+| A product category | 130 | **22.0%** | 23.7% | 23.4% | 32.4% |
+| One seller's shop | 154 | **39.5%** | 43.2% | 40.6% | 86.2% |
 <!-- end -->
 
-- **Here it is no better than an average of recent weeks.** The orders cover 20 months of fast growth, one Black Friday and a truckers' strike, so there is little for a cleverer method to learn from.
-- **It still knows how unsure it is.** Its ranges aim to hold 80% of the time. They held 80% of the time for categories and 79% for sellers.
+- **The lead over an average of recent weeks is small.** The orders cover 20 months of fast growth, one Black Friday and a truckers' strike, so there is little for a cleverer method to learn from.
+- **The first version had no lead at all.** These orders showed two faults and a habit of picking methods that had only been lucky. On shops that were kept out of the tuning, the fixes took sellers from 43.9% to 37.4% and did nothing for categories (24.3%).
+- **It knows how unsure it is.** Its ranges aim to hold 80% of the time. They held 80% of the time for categories and 81% for sellers.
 
-[The full results](docs/real-orders.md) show where it went wrong.
+[The full results](docs/real-orders.md) show where it went wrong, and what changed.
 
 ## How it works
 
 1. **Clean** the orders and add them up by day, or by week when many days have no sales.
-2. **Backtest** seven methods at up to 36 past dates: three baselines (repeat last week, average of recent weeks, last year scaled to now), exponential smoothing, a Poisson regression on the calendar, gradient-boosted trees, and the average of those three.
-3. **Choose** the one with the lowest error. A model has to beat the best baseline by 3%, or the baseline stays. Backtests from the same weeks last year count for half, because a quiet October says little about December.
+2. **Backtest** eight methods at up to 36 past dates: three baselines (repeat last week, average of recent weeks, last year scaled to now), a steady level (recent weeks and smoothing averaged, without one-off peaks), exponential smoothing, a Poisson regression on the calendar, gradient-boosted trees, and the average of the last three.
+3. **Choose.** The steady level stays unless another method beat it by 5%, because small leads in backtests are mostly luck. Backtests from the same weeks last year count for half, because a quiet October says little about December.
 4. **Forecast**, with a range taken from the chosen method's past misses (split conformal prediction).
 5. **Replay** steps 2 to 4 at eight past dates, to report an error that the choice has not already seen.
 
@@ -152,7 +153,7 @@ Leaks are the usual reason why a forecast looks good on paper and fails in the s
 - **It expects the future to resemble the past.** A new rival, a viral post or a burst pipe isn't in the data.
 - **It counts sales, not demand.** If a shelf was empty, the forecast learns that nobody wanted the product.
 - **Events are only as good as your list.** One that has never happened before can't be learned, and is left out with a note.
-- **Ranges for totals run a little wide.** In the benchmark they held 87% of the time, where they aim for 80%.
+- **Ranges for totals run a little wide.** In the benchmark they held 86% of the time, where they aim for 80%.
 
 ## Development
 
@@ -162,13 +163,13 @@ pytest -n auto
 ruff check . && ruff format --check .
 ```
 
-164 tests run on Python 3.11 to 3.13, on Linux and Windows, and once more with the oldest supported versions of the libraries. A separate job opens the report and the dashboard in Chrome.
+183 tests run on Python 3.11 to 3.13, on Linux and Windows, and once more with the oldest supported versions of the libraries. A separate job opens the report and the dashboard in Chrome.
 
 | File | What is in it |
 |---|---|
 | [`orders.py`](src/demandcast/orders.py), [`parsing.py`](src/demandcast/parsing.py) | reading and cleaning exports |
 | [`series.py`](src/demandcast/series.py), [`events.py`](src/demandcast/events.py) | daily and weekly series, closed days, events |
-| [`models.py`](src/demandcast/models.py) | the seven methods |
+| [`models.py`](src/demandcast/models.py) | the eight methods |
 | [`backtest.py`](src/demandcast/backtest.py), [`intervals.py`](src/demandcast/intervals.py) | testing, choosing, ranges |
 | [`narrative.py`](src/demandcast/narrative.py), [`report.py`](src/demandcast/report.py), [`charts.py`](src/demandcast/charts.py) | the words, the report and its charts |
 | [`samples.py`](src/demandcast/samples.py) | the invented shops |

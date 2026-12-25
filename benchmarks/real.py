@@ -151,19 +151,24 @@ def tables(runs: list[dict]) -> dict[str, str]:
         cells = [f"**{value:.1f}%**" if value == min(shown) else f"{value:.1f}%" for value in shown]
         return f"| {label} | {len(rows)} | {' | '.join(cells)} |"
 
+    def total_miss(row: dict) -> float:
+        return abs(row["total"] - row["sold"])
+
+    def total_miss_of(row: dict, key: str) -> float:
+        return abs(row["method_totals"][key] - row["sold"])
+
     head = [
         "| | Periods | demandcast | Repeat last week | Recent average | Last year, scaled |",
         "|---|--:|--:|--:|--:|--:|",
     ]
-    total = head + [
-        row_of(
-            label,
-            rows,
-            lambda row: abs(row["total"] - row["sold"]),
-            lambda row, key: abs(row["method_totals"][key] - row["sold"]),
-        )
-        for label, rows in groups.items()
-    ]
+    total = head + [row_of(label, rows, total_miss, total_miss_of) for label, rows in groups.items()]
+    halves = head[:]
+    for group, label in GROUPS.items():
+        names = list(dict.fromkeys(row["name"] for row in runs if row["group"] == group))
+        for told, kept in (("used for tuning", names[0::2]), ("kept aside", names[1::2])):
+            if len(names) > 1:
+                rows = [row for row in groups[label] if row["name"] in kept]
+                halves.append(row_of(f"{label}, {told}", rows, total_miss, total_miss_of))
     single = head + [
         row_of(label, rows, lambda row: row["miss"], lambda row, key: row["methods"][key])
         for label, rows in groups.items()
@@ -195,7 +200,14 @@ def tables(runs: list[dict]) -> dict[str, str]:
         methods.append(
             f"| {label} | " + " | ".join(f"**{v:.1f}%**" if v == min(values) else f"{v:.1f}%" for v in values) + " |"
         )
-    made = {"total": total, "single": single, "honest": honest, "windows": windows, "methods": methods}
+    made = {
+        "total": total,
+        "halves": halves,
+        "single": single,
+        "honest": honest,
+        "windows": windows,
+        "methods": methods,
+    }
     return {f"real-{name}": "\n".join(rows) for name, rows in made.items()}
 
 

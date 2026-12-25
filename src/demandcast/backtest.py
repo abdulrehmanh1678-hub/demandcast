@@ -16,14 +16,15 @@ from joblib import Parallel, delayed
 
 from .errors import NotEnoughHistory
 from .events import Events
-from .models import BASELINES, METHODS, MODELS, Task, forecast_all
+from .models import BASELINES, DEFAULT, METHODS, MODELS, Task, forecast_all
 from .series import Frequency, Sales
 
 RECENT_FOLDS = 10  # backtests from the last weeks that count when choosing a method
 YEAR_AGO_FOLDS = (2, 1, 0, -1)  # and ones from a year ago, in steps before the same date
 CHECK_FOLDS = 8  # replays used to report accuracy
 MIN_FOLDS = 4
-MARGIN = 0.03  # a model must beat the best baseline by this much to be worth the trouble
+MARGIN = 0.05  # another method must beat the default by this much. Backtests are few, and small leads are mostly luck.
+SLIM_MARGIN = 0.03  # without a default, a model must beat the best baseline by this much to be worth the trouble
 
 
 @dataclass
@@ -119,7 +120,7 @@ class Choice:
 
 
 def choose(tests: Backtests, folds: np.ndarray, moment: int, frequency: Frequency) -> Choice:
-    """Pick the method with the lowest error, but keep a baseline unless a model clearly beats it.
+    """Keep the default unless another method did clearly better.
 
     Backtests from a year ago count for half of the score where there are any. They are few, but
     they are the ones that looked like the weeks ahead.
@@ -133,7 +134,10 @@ def choose(tests: Backtests, folds: np.ndarray, moment: int, frequency: Frequenc
     ranked = sorted(scores, key=lambda key: (np.nan_to_num(scores[key], nan=np.inf), list(METHODS).index(key)))
     baseline = next(key for key in ranked if key in BASELINES)
     model = next((key for key in ranked if key in MODELS), None)
-    wins = model is not None and scores[model] < (1 - MARGIN) * scores[baseline]
+    if DEFAULT in scores and np.isfinite(scores[DEFAULT]):
+        first = ranked[0]
+        return Choice(first if scores[first] < (1 - MARGIN) * scores[DEFAULT] else DEFAULT, scores, baseline, model)
+    wins = model is not None and scores[model] < (1 - SLIM_MARGIN) * scores[baseline]
     return Choice(model if wins and model else baseline, scores, baseline, model)
 
 

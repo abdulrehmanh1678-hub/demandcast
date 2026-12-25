@@ -6,16 +6,19 @@ from dataclasses import replace
 from html import unescape
 from html.parser import HTMLParser
 
+import numpy as np
 import pandas as pd
 import pytest
 from conftest import to_sales, weekly_pattern
 
 from demandcast import forecast_sales
+from demandcast.backtest import Backtests, Choice, choose
 from demandcast.charts import nice_ticks, tick_text, week_table
 from demandcast.engine import ProductForecasts
 from demandcast.narrative import amount, cleaning, join, methods_caption, percent, summarize
 from demandcast.orders import Issue
 from demandcast.report import render_report
+from demandcast.series import DAILY
 
 
 def test_amounts_are_said_the_way_people_say_them():
@@ -60,11 +63,28 @@ def test_a_forecast_that_was_never_replayed_says_so():
     assert len(words.trust) == 1
 
 
-def test_a_simple_method_is_owned_up_to():
-    result = forecast_sales(to_sales(weekly_pattern(130, seed=3, noise=0.35)), 14)
-    words = summarize(result)
-    kind = "which is a simple method" if result.choice.is_baseline else "less than the best simple method"
-    assert kind in words.method
+@pytest.mark.parametrize(
+    ("scores", "says"),
+    [
+        ({"steady": 0.20, "calendar": 0.19, "recent_average": 0.21}, "the best of the others (calendar regression)"),
+        ({"steady": 0.20, "calendar": 0.15, "recent_average": 0.20}, "missed by 25% less than the best simple method"),
+        ({"steady": 0.20, "calendar": 0.19, "recent_average": 0.15}, "which is a simple method: it"),
+        ({"smoothing": 0.20, "recent_average": 0.199}, "The best model (exponential smoothing) didn't do better"),
+    ],
+)  # fmt: skip
+def test_the_choice_of_method_is_explained(cafe, scores, says):
+    folds = 6
+    tests = Backtests(100 + 7 * np.arange(folds), np.full((folds, 7), 100.0),
+                      {key: np.full((folds, 7), 100.0 * (1 + error)) for key, error in scores.items()},
+                      np.ones((folds, 7), dtype=bool), [])  # fmt: skip
+    assert says in summarize(replace(cafe, choice=choose(tests, np.arange(folds), 200, DAILY))).method
+
+
+def test_a_method_without_a_score_is_only_named(cafe):
+    nothing_sold = Choice(
+        "steady", {"steady": float("nan"), "recent_average": float("nan")}, "recent_average", "steady"
+    )
+    assert summarize(replace(cafe, choice=nothing_sold)).method.endswith("holds back one-off peaks.")
 
 
 def test_the_methods_caption(homeware, cafe):

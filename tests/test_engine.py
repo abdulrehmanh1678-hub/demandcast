@@ -7,6 +7,8 @@ from demandcast import Events, forecast_products, forecast_sales
 from demandcast.engine import backtest_table, errors_by_week_ahead
 from demandcast.errors import InputError
 from demandcast.intervals import Ranges
+from demandcast.models import METHODS
+from demandcast.series import closed_periods
 
 
 def test_the_sample_forecast_sees_december_coming(homeware):
@@ -77,6 +79,14 @@ def test_a_product_nobody_buys_any_more():
     assert "Nothing was sold" in " ".join(note.text for note in result.notes)
 
 
+def test_a_product_dropped_last_month_is_not_brought_back():
+    values = weekly_pattern(300)
+    values[-45:] = 0
+    result = forecast_sales(to_sales(values), 28)
+    assert not closed_periods(values, np.arange(300) % 7)[-45:].any()
+    assert result.total < 0.02 * values[:-45].sum() / 255 * 28
+
+
 @pytest.mark.parametrize(("options", "says"), [({"horizon": 0}, "1 to 90 days"), ({"horizon": 91}, "1 to 90 days"),
                                                 ({"level": 1.0}, "50 to 99 percent")])  # fmt: skip
 def test_options_out_of_bounds(options, says):
@@ -111,7 +121,7 @@ def test_the_table_of_methods(homeware):
     table = backtest_table(homeware)
     assert table["error"].is_monotonic_increasing
     assert table["chosen"].sum() == 1
-    assert len(table) == 7
+    assert len(table) == len(METHODS) == 8
 
 
 def test_errors_by_week_ahead(homeware):

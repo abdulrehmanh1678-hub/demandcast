@@ -84,6 +84,13 @@ def test_a_model_has_to_beat_the_best_baseline_clearly():
     assert pick(fake_tests(close | {"smoothing": 0.18})).key == "smoothing"
 
 
+def test_the_steady_method_stays_unless_another_is_clearly_better():
+    close = {"recent_average": 0.195, "steady": 0.200, "calendar": 0.192}
+    assert pick(fake_tests(close)).key == "steady"
+    assert pick(fake_tests(close | {"calendar": 0.17})).key == "calendar"
+    assert pick(fake_tests(close | {"recent_average": 0.17})).key == "recent_average"
+
+
 def test_the_choice_keeps_all_the_scores():
     choice = pick(fake_tests({"repeat_last": 0.3, "recent_average": 0.2, "calendar": 0.1}))
     assert choice.scores == pytest.approx({"repeat_last": 0.3, "recent_average": 0.2, "calendar": 0.1})

@@ -5,7 +5,7 @@ from conftest import to_sales, weekly_pattern
 
 from demandcast import Events
 from demandcast.backtest import make_task, wape
-from demandcast.models import BASELINES, METHODS, MODELS, forecast_all
+from demandcast.models import BASELINES, BLENDED, METHODS, forecast_all
 from demandcast.series import WEEKLY
 
 
@@ -111,9 +111,23 @@ def test_a_scale_change_only_scales_the_forecast():
             assert large[key] == pytest.approx(small[key] * 1000, rel=0.02), key
 
 
+def test_one_freak_day_hardly_moves_the_steady_forecast():
+    values = weekly_pattern(300)
+    freak = values.copy()
+    freak[-10] *= 12
+    calm, moved = forecast_all(task_for(values)), forecast_all(task_for(freak))
+    assert moved["steady"].sum() == pytest.approx(calm["steady"].sum(), rel=0.05)
+    assert moved["recent_average"].sum() > 1.2 * calm["recent_average"].sum()
+
+
+def test_ordinary_busy_days_are_not_held_back():
+    values = np.tile([10.0, 10, 10, 10, 20, 60, 45], 40)  # a shop that earns its money at the weekend
+    assert (task_for(values).capped == values).all()
+
+
 def test_the_blend_is_the_average_of_the_models():
     result = forecast_all(task_for(weekly_pattern(300)))
-    parts = [result[key] for key in MODELS if key != "blend"]
+    parts = [result[key] for key in BLENDED]
     assert result["blend"] == pytest.approx(np.mean(parts, axis=0))
     assert set(forecast_all(task_for(weekly_pattern(300)), ["blend"])) == {"blend"}
 
