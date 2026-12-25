@@ -134,6 +134,12 @@ def test_quiet_days_of_a_small_shop_are_not_closed_days(sells):
     assert np.mean(marked) < 4
 
 
+def test_a_gap_that_goes_on_until_today_is_not_a_closure():
+    values = weekly_pattern(140)
+    values[-20:] = 0
+    assert not closed_periods(values, weekdays(140))[-20:].any()
+
+
 def test_real_closures_of_a_small_shop_are_still_found():
     """It sells on 8 open days in 10, never opens on Sundays, and has a week off."""
     values = (np.random.default_rng(3).random(200) < 0.8).astype(float)

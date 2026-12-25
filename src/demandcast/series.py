@@ -130,7 +130,9 @@ def closed_periods(values: np.ndarray, weekday: np.ndarray) -> np.ndarray:
 
     A small shop has days without a sale while it is open, so a zero counts as closed only where chance hardly
     explains it: when the same weekday is mostly zero in the weeks around it while the other days sell, or when
-    it is part of a run of zeros that is too long for how often the shop sells around then.
+    it is part of a run of zeros that is too long for how often the shop sells around then. A run that lasts until
+    today is never taken for a closure: nobody knows yet whether it will end, and a product that was dropped would
+    otherwise be forecast at its old level for ever.
     """
     count = len(values)
     sold = values > 0
@@ -162,7 +164,7 @@ def closed_periods(values: np.ndarray, weekday: np.ndarray) -> np.ndarray:
         end = start
         while end < count and not sold[end]:
             end += 1
-        if end - start >= 3:
+        if end - start >= 3 and end < count:
             before, after = max(start - reach, 0), min(end + reach, count)
             open_days = (start - before) + (after - end)
             rate = (running[after] - running[before]) / open_days if open_days else 0.0
